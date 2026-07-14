@@ -1,0 +1,23 @@
+[project]
+name = "fieldgraph"
+version = "0.1.0"
+description = "A construction field-note triage pipeline built on LangGraph: classify, extract, route, and synthesize a daily-report entry, with a LangSmith eval harness."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "langgraph>=0.6",
+    "langchain-anthropic>=0.3",
+    "langsmith>=0.2",
+    "pydantic>=2",
+    "python-dotenv>=1",
+]
+
+[project.optional-dependencies]
+dev = ["ruff>=0.6"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["fieldgraph"]
