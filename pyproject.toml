@@ -5,9 +5,10 @@ description = "A construction field-note triage pipeline built on LangGraph: cla
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
-    "langgraph>=0.6",
-    "langchain-anthropic>=0.3",
-    "langsmith>=0.2",
+    "langgraph>=1.0",
+    "langchain-anthropic>=1.0",
+    "langchain-core>=0.3",
+    "langsmith>=0.3",
     "pydantic>=2",
     "python-dotenv>=1",
 ]

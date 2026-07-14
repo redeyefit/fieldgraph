@@ -2,11 +2,13 @@
 
 Flow:
 
-    START -> classify -> extract -> (route by category)
-                                      |-- SAFETY          -> escalate    --\
+    START -> classify -> extract -> (route)
+                                      |-- active hazard   -> escalate    --\
                                       |-- RFI / QUALITY    -> code_lookup --+-> synthesize -> END
-                                      |-- DELAY / PROGRESS ---------------- /
+                                      |-- otherwise ---------------------- /
 
+Escalation is driven by the model's `active_hazard` assessment, not by the category
+label, so a resolved safety note (e.g. "guardrail installed") is not falsely escalated.
 The route is a plain function over typed state, so the branching logic is testable
 without invoking a model.
 """
@@ -19,10 +21,10 @@ from .state import FieldNoteState
 
 
 def route_after_extract(state: FieldNoteState) -> str:
-    category = state["classification"].category
-    if category == "SAFETY":
+    cls = state["classification"]
+    if cls.active_hazard:
         return "escalate"
-    if category in ("RFI", "QUALITY"):
+    if cls.category in ("RFI", "QUALITY"):
         return "code_lookup"
     return "synthesize"
 
