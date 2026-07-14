@@ -76,7 +76,7 @@ def extract(state: FieldNoteState) -> dict:
 
 
 def code_lookup(state: FieldNoteState) -> dict:
-    """A tool-use loop: call the code retriever, observe the result, write a note."""
+    """A bounded tool-use loop: call the code retriever, observe, repeat if needed, write a note."""
     llm = _llm().bind_tools([lookup_code_section])
     entities = ", ".join(state["extraction"].entities) if state.get("extraction") else ""
     messages: list = [
@@ -84,18 +84,22 @@ def code_lookup(state: FieldNoteState) -> dict:
         {"role": "user", "content": f"Note: {state['note']}\nEntities: {entities}"},
     ]
 
+    refs: list[str] = []
     ai = llm.invoke(messages)
     messages.append(ai)
 
-    refs: list[str] = []
-    for call in ai.tool_calls:
-        tool_message = lookup_code_section.invoke(call)  # returns a ToolMessage
-        refs.append(tool_message.content)
-        messages.append(tool_message)
+    # Loop until the model stops calling tools (bounded so it can never spin).
+    for _ in range(3):
+        if not ai.tool_calls:
+            break
+        for call in ai.tool_calls:
+            tool_message = lookup_code_section.invoke(call)  # returns a ToolMessage
+            refs.append(tool_message.content)
+            messages.append(tool_message)
+        ai = llm.invoke(messages)
+        messages.append(ai)
 
-    # Feed the tool output back so the model observes it and writes a grounded note.
-    note = llm.invoke(messages).content if ai.tool_calls else ai.content
-    return {"code_refs": refs, "code_note": note, "trace": [f"code_lookup -> {len(refs)} ref(s)"]}
+    return {"code_refs": refs, "code_note": ai.content, "trace": [f"code_lookup -> {len(refs)} ref(s)"]}
 
 
 def escalate(state: FieldNoteState) -> dict:
